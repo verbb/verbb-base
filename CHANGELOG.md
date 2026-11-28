@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Add the shared server half of a plugin's website data API under `verbb\base\api`, from Comments 4: `BaseApiController` for `<handle>/api/*` actions (public reads anyone can cache, viewer reads, signed-in requests, server-to-server requests and writes), `Api` for the API version and its headers, error codes and their JSON, per-address rate limits, `operationId` replay and signed cursors, and `SignIn`, `RequestProfile`, `AllowedOrigin` and `MemberTokens` for the sign-in tiers, guest session tokens and member tokens used by front ends on other sites.
+
 ## 3.0.23 - 2026-11-27
 
 ### Added
