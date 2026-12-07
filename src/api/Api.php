@@ -103,6 +103,7 @@ class Api extends Component
 
     private ?SignIn $_signIn = null;
     private ?MemberTokens $_memberTokens = null;
+    private bool $_signedRead = false;
 
 
     // Public Methods
@@ -308,11 +309,46 @@ class Api extends Component
      * Count a public read against its address. `$built` is a read that had to be built, which the
      * stricter `PUBLIC_READS_PER_MINUTE` covers. Every public read, including ones answered from a
      * cache, counts against the looser `CACHED_READS_PER_MINUTE`, so a site's own server rendering many
-     * pages from one address isn't refused while the cache answers it.
+     * pages from one address isn't refused while the cache answers it. A read signed by the site's own
+     * server isn't counted at all.
      */
     public function limitPublicRead(bool $built = false): void
     {
+        if ($this->_signedRead) {
+            return;
+        }
+
         $this->rateLimit($built ? 'built' : 'reads', $built ? static::PUBLIC_READS_PER_MINUTE : static::CACHED_READS_PER_MINUTE);
+    }
+
+    /**
+     * Check whether a public read is signed with the Member Token Key, as a signed request with an
+     * empty body for `$route`. A front end that renders on its own server makes every visitor's reads
+     * from that server's address, which would soon use up a per-address limit, so a signed read isn't
+     * counted against one. A read without a signature returns false, and one with a bad signature is
+     * refused with `signature_invalid`.
+     */
+    public function verifySignedRead(Request $request, string $route): bool
+    {
+        // Reset first, so a refused signature never leaves an earlier read's exemption in place.
+        $this->_signedRead = false;
+
+        if (!$request->getHeaders()->has($this->getSignatureHeader())) {
+            return false;
+        }
+
+        $this->getMemberTokens()->verifySignature($request, $route);
+
+        return $this->_signedRead = true;
+    }
+
+    /**
+     * Whether the current public read was signed by the site's own server, so per-address limits
+     * leave it out.
+     */
+    public function isSignedRead(): bool
+    {
+        return $this->_signedRead;
     }
 
     /**
@@ -450,6 +486,24 @@ class Api extends Component
         $request = Craft::$app->getRequest();
 
         return $request instanceof Request && $request->isWebAliasSetDynamically;
+    }
+
+    /**
+     * Whether the request names its site in an `X-Craft-Site` or `X-Craft-Site-Token` header, which
+     * Craft reads before the URL. The same URL can then give another site's answer, so nothing built
+     * for it can be shared by a cache that keys on the URL alone.
+     */
+    public function isSiteFromHeader(): bool
+    {
+        $request = Craft::$app->getRequest();
+
+        if (!$request instanceof Request) {
+            return false;
+        }
+
+        $headers = $request->getHeaders();
+
+        return $headers->has('X-Craft-Site') || $headers->has('X-Craft-Site-Token');
     }
 
 

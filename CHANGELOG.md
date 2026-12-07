@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Add signed public reads to the shared data API. A front end that renders on its own server can sign its public reads with the plugin's Member Token Key, as it signs member token requests, so every visitor's reads no longer count against that one server's per-address limit.
+
+### Fixed
+- Fixed a low-severity cache poisoning vulnerability.
+
 ## 3.0.24 - 2026-11-29
 
 ### Added

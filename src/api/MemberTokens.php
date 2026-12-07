@@ -25,7 +25,8 @@ use Throwable;
  * The site's own server, which knows who its visitor is, asks for one with a request signed by the
  * plugin's **Member Token Key**: an HMAC-SHA256 over the timestamp, a nonce, the method, the action and
  * the body, in `X-<Name>-Signature`. A request more than five minutes out, or whose nonce has been seen
- * in the last ten, is refused. During a rotation the previous key is accepted too.
+ * in the last ten, is refused. During a rotation the previous key is accepted too. The same signature,
+ * over an empty body, lets that server make public reads that per-address limits don't count.
  *
  * A token is 256 random bits, stored only as a hash. It lasts 15 minutes, works only from the origin
  * it was minted for and only on the data API, and stops working when it's revoked, its origin is
@@ -137,10 +138,32 @@ class MemberTokens extends Component
     /**
      * Check a server-to-server request's signature and return its JSON body. Everything that can go
      * wrong with the signature gives the same `signature_invalid`, and nothing about users is looked at
-     * until it's passed. The nonce is only remembered once the signature is good, so unsigned requests
-     * can't fill the table.
+     * until it's passed.
      */
     public function verifySignedRequest(Request $request, string $route): array
+    {
+        $this->verifySignature($request, $route);
+        $body = $request->getRawBody();
+
+        try {
+            $data = Json::decode($body);
+        } catch (Throwable) {
+            $data = null;
+        }
+
+        if (!is_array($data)) {
+            throw new ApiException($this->api->t('The request body must be a JSON object.'), 'invalid_request', 400);
+        }
+
+        return $data;
+    }
+
+    /**
+     * Check a request's signature, for a signed request with a JSON body or a signed public read, whose
+     * body is empty. The nonce is only remembered once the signature is good, so unsigned requests can't
+     * fill the table.
+     */
+    public function verifySignature(Request $request, string $route): void
     {
         $keys = $this->api->signingKeys();
         // One answer for every way a signature fails, so it doesn't say whether member tokens are set
@@ -189,18 +212,6 @@ class MemberTokens extends Component
         } catch (IntegrityException) {
             throw $invalid('its nonce has been used');
         }
-
-        try {
-            $data = Json::decode($body);
-        } catch (Throwable) {
-            $data = null;
-        }
-
-        if (!is_array($data)) {
-            throw new ApiException($this->api->t('The request body must be a JSON object.'), 'invalid_request', 400);
-        }
-
-        return $data;
     }
 
     /**

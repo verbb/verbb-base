@@ -128,6 +128,22 @@ abstract class BaseApiController extends Controller
     }
 
     /**
+     * Whether a public read is signed by the site's own server, which leaves it out of the per-address
+     * limits. A bad signature is counted like any other read before it's refused, so it can't be used
+     * to fill the log without limit.
+     */
+    protected function verifySignedRead(): bool
+    {
+        try {
+            return $this->api()->verifySignedRead($this->request, $this->getRoute());
+        } catch (ApiException $e) {
+            $this->limitPublicRead();
+
+            throw $e;
+        }
+    }
+
+    /**
      * Build a public answer with nobody signed in, so neither the plugin nor an event handler can make
      * data everyone shares depend on who happened to ask first.
      */
@@ -155,19 +171,23 @@ abstract class BaseApiController extends Controller
      * traffic. `$read` returns the whole response, starting with `apiVersion` and `status`, and runs
      * with nobody signed in. Each read counts against the stricter limit for built reads, unless
      * `$cachesItself` says the plugin caches the answer and calls `limitBuiltPublicRead()` on a miss.
+     * A read signed with the Member Token Key, from a front end rendering on its own server, isn't
+     * counted against either limit.
      *
      * Browsers check with the server each time, through an `ETag`, while a CDN keeps it for a minute
-     * and, where it reads `CDN-Cache-Control`, a few more while it fetches a fresh one. While Craft
-     * takes `@web` from the request's host, nothing is shared, because a forged host header could
-     * otherwise reach everyone.
+     * and, where it reads `CDN-Cache-Control`, a few more while it fetches a fresh one. Nothing is
+     * shared while Craft takes `@web` from the request's host, because a forged host header could
+     * otherwise reach everyone, or when the request names its site in a header, because the same URL
+     * would then give another site's answer.
      */
     protected function publicRead(callable $read, bool $cachesItself = false): Response
     {
         // The same answer for every origin, so any site can read it and one cached copy serves them
-        // all. It only varies by the API version a client asks for.
+        // all. It varies by the API version a client asks for, and by the headers Craft picks the
+        // site from, for caches that honour `Vary`.
         $api = $this->api();
         $headers = $this->response->getHeaders();
-        $headers->set('Vary', $api->getVersionHeader());
+        $headers->set('Vary', implode(', ', [$api->getVersionHeader(), 'X-Craft-Site', 'X-Craft-Site-Token']));
         $api->getSignIn()->applyPublicCors($this->response);
 
         // Craft reads the signed-in user on every request, which opens the session and holds its lock.
@@ -178,10 +198,13 @@ abstract class BaseApiController extends Controller
             $this->requireApiGet();
 
             $this->checkApiVersion();
-            $this->limitPublicRead();
 
-            if (!$cachesItself) {
-                $this->limitBuiltPublicRead();
+            if (!$this->verifySignedRead()) {
+                $this->limitPublicRead();
+
+                if (!$cachesItself) {
+                    $this->limitBuiltPublicRead();
+                }
             }
 
             $data = $this->asNobody($read);
@@ -196,7 +219,9 @@ abstract class BaseApiController extends Controller
         $headers->remove('Pragma');
         $headers->remove('Expires');
 
-        if ($api->isHostDependent()) {
+        // Most CDNs key on the URL alone and ignore `Vary`, so an answer for a site named in a header
+        // is kept out of shared caches.
+        if ($api->isHostDependent() || $api->isSiteFromHeader()) {
             $headers->set('Cache-Control', 'private, no-cache');
         } else {
             $headers->set('Cache-Control', $this->publicCacheControl);
