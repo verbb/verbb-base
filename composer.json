@@ -25,5 +25,8 @@
         "psr-4": {
             "verbb\\base\\": "src/"
         }
+    },
+    "config": {
+        "sort-packages": true
     }
 }
