@@ -1,0 +1,57 @@
+{#
+    Pieces for emails that are more than a few paragraphs, such as digests, orders and carts. Render them into the body a plugin passes to the shared layout, so they still work when a site wraps the email in its own template.
+
+        {% import 'verbb-base/_email/components' as email %}
+        {{ email.button('View your order', order.url) }}
+
+    Text is escaped unless it's passed as markup, such as from `{% set content %}`.
+#}
+
+{% macro heading(text) %}
+    <h2 style="margin:26px 0 10px;font-size:17px;line-height:1.4;font-weight:700;color:#0f172a;">{{ text }}</h2>
+{% endmacro %}
+
+{% macro text(content) %}
+    <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#334155;">{{ content }}</p>
+{% endmacro %}
+
+{% macro muted(text) %}<span style="font-size:13px;color:#64748b;">{{ text }}</span>{% endmacro %}
+
+{% macro link(label, url) %}<a href="{{ url }}" style="color:#0f172a;text-decoration:underline;">{{ label }}</a>{% endmacro %}
+
+{# Outlook on Windows ignores padding on links, so the cell carries it there. Pass `true` for `compact` inside a panel. #}
+{% macro button(label, url, compact = false) %}
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:{{ compact ? '12px 0 4px' : '22px 0' }};border-collapse:separate;"><tr><td bgcolor="#111111" style="background:#111111;border-radius:6px;mso-padding-alt:12px 20px;"><a href="{{ url }}" style="display:inline-block;padding:12px 20px;border-radius:6px;background:#111111;color:#ffffff;font-size:15px;line-height:20px;font-weight:600;text-decoration:none;">{{ label }}</a></td></tr></table>
+{% endmacro %}
+
+{# Red is only for something that has failed or stopped working. #}
+{% macro badge(label, failed = false) %}<span style="display:inline-block;padding:0 7px;border-radius:4px;background:{{ failed ? '#fee2e2' : '#e2e8f0' }};color:{{ failed ? '#991b1b' : '#334155' }};font-size:12px;line-height:18px;font-weight:600;">{{ label }}</span>{% endmacro %}
+
+{# A bordered box with a line between each row. `shadeFirst` marks the first row as the box's title. #}
+{% macro panel(rows, shadeFirst = false) %}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px;border:1px solid #e2e8f0;border-radius:6px;border-collapse:separate;">
+        {% for row in rows %}
+            <tr><td style="padding:12px 14px;font-size:14px;line-height:1.55;color:#334155;{{ not loop.first ? 'border-top:1px solid #e2e8f0;' }}{{ loop.first and shadeFirst ? 'background:#f8fafc;border-radius:6px 6px 0 0;' }}">{{ row }}</td></tr>
+        {% endfor %}
+    </table>
+{% endmacro %}
+
+{# Label and amount pairs, such as order lines. Each row can have `label`, `detail`, `value` and `total`. #}
+{% macro lines(rows) %}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;">
+        {% for row in rows %}
+            {% set size = (row.total ?? false) ? '15px' : '14px' %}
+            <tr>
+                <td valign="top" style="padding:12px 0;border-top:1px solid #e2e8f0;font-size:{{ size }};line-height:1.5;color:#334155;">
+                    <strong style="color:#0f172a;">{{ row.label }}</strong>
+                    {%- if row.detail ?? null %}<br><span style="font-size:13px;color:#64748b;">{{ row.detail }}</span>{% endif -%}
+                </td>
+                <td valign="top" align="right" style="padding:12px 0 12px 12px;border-top:1px solid #e2e8f0;font-size:{{ size }};line-height:1.5;font-weight:600;color:#0f172a;white-space:nowrap;">{{ row.value }}</td>
+            </tr>
+        {% endfor %}
+    </table>
+{% endmacro %}
+
+{% macro code(value) %}
+    <div style="margin:0 0 16px;padding:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:28px;line-height:1.3;font-weight:700;letter-spacing:0.14em;color:#0f172a;">{{ value }}</div>
+{% endmacro %}

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Add a shared design for the emails Verbb plugins send, with the site's name or logo, a white card and a black button. Emails only change once a plugin starts using it, through `verbb\base\services\Emails`.
+- Add support for replacing the shared email design with your own template, at `templates/_verbb/email.twig` for every Verbb plugin that uses it, or `templates/_verbb/email/<plugin-handle>.twig` for one plugin. A template can also extend `verbb-base/_email/layout` to change only part of it.
+- Add the `emailLogo` and `emailLogoWidth` settings to `config/verbb-base.php`, to show a logo in place of the site's name. `emailLogo` can be one image for every site, or an array of images by site handle.
+
 ## 3.0.25 - 2026-12-09
 
 ### Added
