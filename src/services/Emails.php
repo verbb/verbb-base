@@ -128,7 +128,9 @@ class Emails extends Component
 
         // A preview has no message, so it can pass the subject as `emailSubject`.
         $subject = $message?->key === $key ? $message->getSubject() : ($event->variables['emailSubject'] ?? null);
-        $variables = $this->_getVariables((string)$body, ['heading' => $subject !== null ? EmailHtml::plainText((string)$subject) : null], $event->variables);
+        // The wording's own heading takes over from the subject.
+        $heading = $subject !== null && !EmailHtml::startsWithHeading((string)$body) ? EmailHtml::plainText((string)$subject) : null;
+        $variables = $this->_getVariables((string)$body, ['heading' => $heading], $event->variables);
         $output = $this->_renderSiteTemplate($this->_messages[$key], $variables);
 
         // A site that pasted a whole HTML document into the message already has its own design.
@@ -155,19 +157,13 @@ class Emails extends Component
     {
         $site = Craft::$app->getSites()->getCurrentSite();
         $language = $variables['language'] ?? Craft::$app->language;
-        $heading = $options['heading'] ?? null;
-
-        // The wording's own heading takes over from the subject.
-        if (EmailHtml::startsWithHeading($body)) {
-            $heading = null;
-        }
 
         return [
             'body' => Template::raw($body),
             'language' => $language,
             'emailLayout' => [
                 'body' => Template::raw(EmailHtml::style($body)),
-                'heading' => $heading,
+                'heading' => $options['heading'] ?? null,
                 'preheader' => $options['preheader'] ?? EmailHtml::excerpt($body),
                 'footer' => $options['footer'] ?? null,
                 'brandName' => $options['brandName'] ?? $site->getName(),
