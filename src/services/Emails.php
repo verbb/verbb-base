@@ -37,6 +37,8 @@ class Emails extends Component
 
     private const CRAFT_TEMPLATES = ['_special/email', '_special/email.html', '_special/email.twig'];
     private const DEFAULT_LOGO_WIDTH = 160;
+    private const DEFAULT_PAGE_COLOR = '#f1f5f9';
+    private const DEFAULT_CARD_RADIUS = 8;
 
 
     // Properties
@@ -66,10 +68,13 @@ class Emails extends Component
      *
      * Every variable is passed to a site's own template. These also set parts of the layout: `heading`, `preheader`,
      * `footer`, `brandName`, `logoUrl` and `logoWidth`. Text is escaped unless it's passed as `Markup`.
+     *
+     * A plugin with its own branding settings can set `pageColor`, a hex color, and `cardRadius`, in pixels. With
+     * `logoMaxHeight`, in pixels, a logo keeps its own size up to that height and `logoWidth`.
      */
     public function render(string $pluginHandle, string|Markup $body, array $variables = []): string
     {
-        $options = array_intersect_key($variables, array_flip(['heading', 'preheader', 'footer', 'brandName', 'logoUrl', 'logoWidth']));
+        $options = array_intersect_key($variables, array_flip(['heading', 'preheader', 'footer', 'brandName', 'logoUrl', 'logoWidth', 'logoMaxHeight', 'pageColor', 'cardRadius']));
         $variables = $this->_getVariables((string)$body, $options, $variables);
 
         if (($output = $this->_renderSiteTemplate($pluginHandle, $variables)) !== null) {
@@ -169,6 +174,9 @@ class Emails extends Component
                 'brandName' => $options['brandName'] ?? $site->getName(),
                 'logoUrl' => $options['logoUrl'] ?? $this->_getLogoUrl($site->handle),
                 'logoWidth' => (int)($options['logoWidth'] ?? $this->_getConfig()['emailLogoWidth'] ?? self::DEFAULT_LOGO_WIDTH),
+                'logoMaxHeight' => (int)($options['logoMaxHeight'] ?? 0),
+                'pageColor' => $options['pageColor'] ?? self::DEFAULT_PAGE_COLOR,
+                'cardRadius' => (int)($options['cardRadius'] ?? self::DEFAULT_CARD_RADIUS),
                 'direction' => Craft::$app->getI18n()->getLocaleById($language)->getOrientation(),
             ],
         ] + $variables;
