@@ -14,6 +14,8 @@ if (!is_file($vendorPath . '/autoload.php')) {
 
 $loader = require $vendorPath . '/autoload.php';
 $loader->addPsr4('verbb\\base\\', dirname(__DIR__) . '/src', true);
+// An installed Verbb Base's classmap would otherwise load its own copy.
+$loader->addClassMap([PluginKit::class => dirname(__DIR__) . '/src/helpers/PluginKit.php']);
 require $vendorPath . '/yiisoft/yii2/Yii.php';
 require $vendorPath . '/craftcms/cms/src/Craft.php';
 
