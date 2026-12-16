@@ -6,6 +6,8 @@
 - Add a shared design for the emails Verbb plugins send, with the site's name or logo, a white card and a black button. Emails only change once a plugin starts using it, through `verbb\base\services\Emails`.
 - Add support for replacing the shared email design with your own template, at `templates/_verbb/email.twig` for every Verbb plugin that uses it, or `templates/_verbb/email/<plugin-handle>.twig` for one plugin. A template can also extend `verbb-base/_email/layout` to change only part of it.
 - Add the `emailLogo` and `emailLogoWidth` settings to `config/verbb-base.php`, to show a logo in place of the site's name. `emailLogo` can be one image for every site, or an array of images by site handle.
+- Add `verbb\base\helpers\Dates`, which formats control panel dates the way Craft does: `full()` for sidebars and titles, `list()` to match Craft's date columns, `elapsed()` for “4 days ago”, and `day()`. Each reads a database string as UTC and uses Craft's time zone, so a weekday is never named in UTC.
+- Add the `verbbDate()` Twig function, which outputs a `<time>` element in one of those styles, with its ISO value and the full date as its title.
 - Add Plugin Kit's date words, such as “Yesterday” and “{count} days ago”, to the shared `plugin-kit` translations. `Dates::elapsed()` uses them too, so a site translates them once.
 
 ## 3.0.25 - 2026-12-09

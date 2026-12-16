@@ -1,11 +1,14 @@
 <?php
 namespace verbb\base\web\twig;
 
+use verbb\base\helpers\Dates;
+
 use craft\helpers\ArrayHelper;
 
 use InvalidArgumentException;
 
 use Twig\Extension\AbstractExtension;
+use Twig\Markup;
 use Twig\TwigFunction;
 
 class Extension extends AbstractExtension
@@ -24,12 +27,22 @@ class Extension extends AbstractExtension
             new TwigFunction('vuiGetValue', [$this, 'getValue']),
             new TwigFunction('displayName', [$this, 'displayName']),
             new TwigFunction('vuiUnsupportedFieldType', [$this, 'unsupportedFieldType']),
+            new TwigFunction('verbbDate', [$this, 'date']),
         ];
     }
 
     public function unsupportedFieldType(string $type): void
     {
         throw new InvalidArgumentException(sprintf('Unsupported proxyField type "%s".', $type));
+    }
+
+    /**
+     * A `<time>` element for a control panel date, from `Dates::html()`. The style is `list` (the default), `elapsed`,
+     * `full` or `day`.
+     */
+    public function date(mixed $value, string $style = 'list'): Markup
+    {
+        return new Markup(Dates::html($value, $style), 'UTF-8');
     }
 
     public function getValue(array $array, string $key, mixed $default = null): mixed
