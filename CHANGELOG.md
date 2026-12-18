@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.1.0 - 2026-12-19
 
 ### Added
 - Add a shared design for the emails Verbb plugins send, with the site's name or logo, a white card and a black button. Emails only change once a plugin starts using it, through `verbb\base\services\Emails`.
