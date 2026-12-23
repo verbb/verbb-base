@@ -5,6 +5,7 @@
         "build": "npm run build:css && npm run build:js",
         "build:css": "vite build --mode css",
         "build:js": "vite build --mode js",
+        "avatars:plugin-kit": "node scripts/generate-avatar-styles.mjs",
         "translations:plugin-kit": "node scripts/generate-plugin-kit-translations.mjs"
     },
     "devDependencies": {

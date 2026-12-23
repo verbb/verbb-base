@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Add `verbb\base\helpers\Avatar` and the `verbbAvatar()` Twig function, which show a person in the control panel as their photo or initials, the same way as Plugin Kit's `pk-avatar`. Initials are filled for someone with a Craft account, in a colour picked by their user ID, and outlined for guests, including the inactive users Craft Commerce creates for guest customers.
+
 ## 3.1.0 - 2026-12-19
 
 ### Added

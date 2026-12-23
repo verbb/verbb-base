@@ -1,8 +1,10 @@
 <?php
 namespace verbb\base\web\twig;
 
+use verbb\base\helpers\Avatar;
 use verbb\base\helpers\Dates;
 
+use craft\elements\User;
 use craft\helpers\ArrayHelper;
 
 use InvalidArgumentException;
@@ -28,6 +30,7 @@ class Extension extends AbstractExtension
             new TwigFunction('displayName', [$this, 'displayName']),
             new TwigFunction('vuiUnsupportedFieldType', [$this, 'unsupportedFieldType']),
             new TwigFunction('verbbDate', [$this, 'date']),
+            new TwigFunction('verbbAvatar', [$this, 'avatar']),
         ];
     }
 
@@ -43,6 +46,14 @@ class Extension extends AbstractExtension
     public function date(mixed $value, string $style = 'list'): Markup
     {
         return new Markup(Dates::html($value, $style), 'UTF-8');
+    }
+
+    /**
+     * A person's photo or initials, from `Avatar::html()`. The options are `size`, `photo` and `icon`.
+     */
+    public function avatar(?string $name, User|int|null $account = null, array $options = []): Markup
+    {
+        return new Markup(Avatar::html($name, $account, $options), 'UTF-8');
     }
 
     public function getValue(array $array, string $key, mixed $default = null): mixed
