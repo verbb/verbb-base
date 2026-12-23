@@ -280,23 +280,21 @@ class Api extends Component
     /**
      * A per-address limit of `$limit` requests a minute for one kind of request. IPv6 addresses are
      * counted by their /64, which is what one visitor usually has. The address comes from `clientIp()`.
+     *
+     * With `$key`, requests are counted for it instead, whatever address they come from. Use something that
+     * only the person signed in can have, such as `user:12`, so members who share an address each have their
+     * own limit.
      */
-    public function rateLimit(string $bucket, int $limit): void
+    public function rateLimit(string $bucket, int $limit, ?string $key = null): void
     {
-        $ipAddress = $this->clientIp();
+        $counted = $key ?? $this->_addressKey();
 
-        if (!$ipAddress) {
+        if ($counted === null) {
             return;
         }
 
-        $binary = @inet_pton($ipAddress);
-
-        if ($binary !== false && strlen($binary) === 16) {
-            $ipAddress = bin2hex(substr($binary, 0, 8)) . '::/64';
-        }
-
         $cache = Craft::$app->getCache();
-        $key = $this->handle . ':api:rate:' . $bucket . ':' . hash('sha256', $ipAddress) . ':' . intdiv(DateTimeHelper::currentTimeStamp(), 60);
+        $key = $this->handle . ':api:rate:' . $bucket . ':' . hash('sha256', $counted) . ':' . intdiv(DateTimeHelper::currentTimeStamp(), 60);
         $count = (int)$cache->get($key) + 1;
         $cache->set($key, $count, 60);
 
@@ -524,5 +522,23 @@ class Api extends Component
             'nonceTable' => '{{%' . $tablePrefix . '_member_token_nonces}}',
             'tokenPrefix' => $this->tokenPrefix ?? substr($tablePrefix, 0, 3) . '_',
         ]);
+    }
+
+
+    // Private Methods
+    // =========================================================================
+
+    /** The visitor's address as a rate limit counts it, or null when there isn't one, such as in a console command. */
+    private function _addressKey(): ?string
+    {
+        $ipAddress = $this->clientIp();
+
+        if (!$ipAddress) {
+            return null;
+        }
+
+        $binary = @inet_pton($ipAddress);
+
+        return $binary !== false && strlen($binary) === 16 ? bin2hex(substr($binary, 0, 8)) . '::/64' : $ipAddress;
     }
 }

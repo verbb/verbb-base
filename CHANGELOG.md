@@ -4,6 +4,7 @@
 
 ### Added
 - Add `verbb\base\helpers\Avatar` and the `verbbAvatar()` Twig function, which show a person in the control panel as their photo or initials, the same way as Plugin Kit's `pk-avatar`. Initials are filled for someone with a Craft account, in a colour picked by their user ID, and outlined for guests, including the inactive users Craft Commerce creates for guest customers.
+- Add a `$key` argument to `verbb\base\api\Api::rateLimit()`, so a plugin can limit requests by who's signed in rather than by address, and members who share an address each have their own limit.
 
 ## 3.1.0 - 2026-12-19
 

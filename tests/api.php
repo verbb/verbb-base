@@ -196,6 +196,20 @@ foreach (['X-Craft-Site' => 'siteB', 'X-Craft-Site-Token' => 'signed-site-token'
     fixtureAssert($headers->get('CDN-Cache-Control') === null, "A read with $name must not tell a CDN to keep it.");
 }
 
+/** Asserts whether `$count` is refused as rate limited. */
+function fixtureRateLimited(bool $expected, callable $count, string $message): void
+{
+    $refused = false;
+
+    try {
+        $count();
+    } catch (ApiException $e) {
+        $refused = $e->errorCode === 'rate_limited';
+    }
+
+    fixtureAssert($refused === $expected, $message);
+}
+
 // Built reads from one address stop at the per-address limit.
 $api = new ApiFixtureApi(['handle' => 'fixture', 'name' => 'Fixture']);
 $app->cache->flush();
@@ -206,6 +220,12 @@ for ($i = 1; $i <= Api::PUBLIC_READS_PER_MINUTE; $i++) {
 
 $response = fixtureRead($api);
 fixtureAssert($response->getStatusCode() === 429 && fixtureErrorCode($response) === 'rate_limited', 'A built read past the limit must be refused.');
+
+// A limit with a key counts for that key, whatever address its requests come from.
+fixtureRateLimited(false, fn() => $api->rateLimit('built', Api::PUBLIC_READS_PER_MINUTE, 'user:1'), 'A keyed limit must not count the address.');
+$api->rateLimit('members', 1, 'user:1');
+fixtureRateLimited(true, fn() => $api->rateLimit('members', 1, 'user:1'), 'A key past its limit must be refused.');
+fixtureRateLimited(false, fn() => $api->rateLimit('members', 1, 'user:2'), 'Another key at the same address must have its own limit.');
 
 // The site's own server signs its reads and isn't held to that address's limit.
 $response = fixtureRead($api, fixtureSigned());
