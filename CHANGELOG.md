@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Fix `verbb\base\helpers\Locale::switchAppLanguage()` formatting dates and numbers for whichever locale was used first in the request.
+
 ## 3.2.0 - 2026-12-23
 
 ### Added
