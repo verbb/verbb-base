@@ -8,7 +8,7 @@ class Locale
     // Static Methods
     // =========================================================================
 
-    public static function switchAppLanguage(string $toLanguage, ?string $formattingLocale = null, callable $callback): void
+    public static function switchAppLanguage(string $toLanguage, ?string $formattingLocale, callable $callback): void
     {
         // Store original language, locale and formatting locale
         $originalLanguage = Craft::$app->language;

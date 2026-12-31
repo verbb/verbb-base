@@ -207,6 +207,7 @@ REGEX;
             }
         } catch (Throwable $e) {
             $this->_logError($template, $e);
+
             return '';
         }
     }
@@ -237,6 +238,7 @@ REGEX;
             }
         } catch (Throwable $e) {
             $this->_logError($template, $e);
+
             return '';
         }
     }
@@ -613,7 +615,7 @@ REGEX;
 
         if ($sandboxed) {
             $variables = $this->_getSandboxedObjectVariables($twig, $template, $object, $variables);
-        } else if ($object instanceof Model) {
+        } elseif ($object instanceof Model) {
             foreach ($object->attributes() as $name) {
                 if (!isset($variables[$name]) && str_contains($template, $name)) {
                     $variables[$name] = $object->$name;
@@ -730,16 +732,16 @@ REGEX;
         }
 
         if ($value instanceof Arrayable) {
-            if ($ancestors->contains($value)) {
+            if ($ancestors->offsetExists($value)) {
                 throw new InvalidArgumentException('Token data contains a circular Arrayable reference.');
             }
 
-            $ancestors->attach($value);
+            $ancestors->offsetSet($value);
 
             try {
                 return $this->_normalizeTokenData($value->toArray([], [], false), $ancestors, $depth + 1);
             } finally {
-                $ancestors->detach($value);
+                $ancestors->offsetUnset($value);
             }
         }
 
@@ -805,11 +807,9 @@ REGEX;
         // Handle Craft 4.13.0+
         if ($reflection->hasProperty('_siteTwigExtensions')) {
             $property = $reflection->getProperty('_siteTwigExtensions');
-            $property->setAccessible(true);
             $pluginExtensions = $property->getValue($view);
-        } else if ($reflection->hasProperty('_twigExtensions')) {
+        } elseif ($reflection->hasProperty('_twigExtensions')) {
             $property = $reflection->getProperty('_twigExtensions');
-            $property->setAccessible(true);
             $pluginExtensions = $property->getValue($view);
         }
 
@@ -824,7 +824,6 @@ REGEX;
         if (class_exists(ClosureExpressionParser::class)) {
             try {
                 $parserReflection = ReflectionHelper::getReflectionProperty($twig, 'parser');
-                $parserReflection->setAccessible(true);
                 $parser = $parserReflection->getValue($twig);
 
                 if ($parser === null) {
@@ -833,7 +832,6 @@ REGEX;
                 }
 
                 $expressionParserReflection = ReflectionHelper::getReflectionProperty($parser, 'expressionParser');
-                $expressionParserReflection->setAccessible(true);
                 $expressionParser = new ClosureExpressionParser($parser, $twig);
                 $expressionParserReflection->setValue($parser, $expressionParser);
             } catch (Throwable $e) {
